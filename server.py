@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import uvicorn
 
+from hearth import auth as hearth_auth
 from hearth import db
 from hearth.config import resolve_config_logo_path
 from hearth.registry import DEFAULT_LAYOUT, WIDGET_CATALOG
@@ -33,6 +34,11 @@ from hearth.services.nest_service import (
     get_nest_data,
 )
 from hearth.services.photos_service import get_cached_photo_path, get_photos_data
+from hearth.services.simplisafe_service import (
+    complete_auth as simplisafe_complete_auth,
+    get_simplisafe_data,
+    start_auth as simplisafe_start_auth,
+)
 from hearth.services.speakers_service import control_speaker, get_speakers_data
 from hearth.services.system_status import get_system_status
 from hearth.services.weather import get_weather, search_locations
@@ -46,6 +52,51 @@ db.init_db()
 
 app = FastAPI(title="Hearth", description="Stony Ln Family Dashboard")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+PUBLIC_PATHS = {
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/health",
+    "/api/branding/logo",
+    "/api/nest/oauth/callback",
+    "/privacy",
+    "/terms",
+}
+
+
+def _relative_request_path(request: Request) -> str:
+    path = request.url.path or "/"
+    root_path = str(request.scope.get("root_path") or "").rstrip("/")
+    if root_path and path.startswith(root_path):
+        path = path[len(root_path) :] or "/"
+    return path
+
+
+@app.middleware("http")
+async def password_gate_middleware(request: Request, call_next):
+    if not hearth_auth.is_auth_enabled():
+        return await call_next(request)
+
+    rel = _relative_request_path(request)
+    if rel in PUBLIC_PATHS or rel.startswith("/static/"):
+        return await call_next(request)
+
+    if hearth_auth.is_request_authenticated(request):
+        return await call_next(request)
+
+    # Unauthenticated root page -> render Unlock screen directly (works under / and /hearth/)
+    if rel in {"", "/"} and request.method == "GET":
+        s = db.get_settings()
+        return HTMLResponse(
+            hearth_auth.render_login_page(
+                s.get("brand_title", "Stony Ln"),
+                s.get("brand_subtitle", "Hearth"),
+                s.get("accent_color", "#f59e0b"),
+            ),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    return JSONResponse({"detail": "Authentication required"}, status_code=401)
 
 
 def _set_profile_cookie(response: Response, profile_id: str) -> None:
@@ -117,6 +168,14 @@ class NestControlPayload(BaseModel):
     mode: str | None = None
 
 
+class SimpliSafeAuthCompletePayload(BaseModel):
+    code_or_url: str = Field(..., min_length=4, max_length=2000)
+
+
+class LoginPayload(BaseModel):
+    password: str = Field(..., min_length=1, max_length=256)
+
+
 # --- Main HTML Entry ---
 
 @app.get("/")
@@ -133,6 +192,28 @@ async def index(request: Request):
 @app.get("/api/health")
 async def health():
     return {"status": "ok", "app": "hearth"}
+
+
+@app.post("/api/auth/login")
+async def auth_login(request: Request, body: LoginPayload):
+    ip = hearth_auth.client_ip(request)
+    if hearth_auth.is_rate_limited(ip):
+        raise HTTPException(status_code=429, detail="Too many attempts. Wait a minute and try again.")
+    if not hearth_auth.verify_password(body.password):
+        hearth_auth.record_failure(ip)
+        await asyncio.sleep(0.4)
+        raise HTTPException(status_code=401, detail="Incorrect password.")
+    hearth_auth.clear_failures(ip)
+    resp = JSONResponse({"ok": True})
+    hearth_auth.set_auth_cookie(resp)
+    return resp
+
+
+@app.post("/api/auth/logout")
+async def auth_logout():
+    resp = JSONResponse({"ok": True})
+    hearth_auth.clear_auth_cookie(resp)
+    return resp
 
 
 @app.get("/privacy", response_class=HTMLResponse)
@@ -214,6 +295,7 @@ async def bootstrap(request: Request, profile: str | None = Query(default=None))
         "profile": active,
         "profiles": db.list_profiles(),
         "settings": db.get_settings(),
+        "auth_enabled": hearth_auth.is_auth_enabled(),
         "catalog": WIDGET_CATALOG,
         "notes": db.list_notes(),
         "todos": db.list_todos(),
@@ -566,6 +648,31 @@ async def nest_control(device_id: str, body: NestControlPayload):
     except KeyError:
         raise HTTPException(status_code=404, detail="Thermostat not found")
     except (ValueError, PermissionError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+# --- SimpliSafe Security & Sensors ---
+
+@app.get("/api/simplisafe")
+async def simplisafe_status(force: bool = Query(default=False)):
+    return await get_simplisafe_data(force=force)
+
+
+@app.post("/api/simplisafe/auth/start")
+async def simplisafe_auth_start():
+    try:
+        return simplisafe_start_auth()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/api/simplisafe/auth/complete")
+async def simplisafe_auth_complete(body: SimpliSafeAuthCompletePayload):
+    try:
+        return await simplisafe_complete_auth(body.code_or_url)
+    except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))

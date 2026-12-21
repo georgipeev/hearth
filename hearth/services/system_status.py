@@ -12,6 +12,7 @@ from typing import Any
 from hearth.services.calendar_service import get_calendar_health
 from hearth.services.nest_service import get_nest_health
 from hearth.services.photos_service import get_photos_health
+from hearth.services.simplisafe_service import get_simplisafe_health
 from hearth.services.speakers_service import get_speakers_health
 from hearth.services.weather import get_weather_health
 
@@ -110,6 +111,16 @@ def get_system_status() -> dict[str, Any]:
     else:
         nest_level = "amber"
 
+    ss = get_simplisafe_health()
+    if not ss.get("configured"):
+        ss_level = "idle"
+    elif ss.get("ok") is True:
+        ss_level = "green"
+    elif ss.get("ok") is False:
+        ss_level = "red"
+    else:
+        ss_level = "amber"
+
     items = [
         {"id": "host", "label": "Host", "level": host_level, "detail": host_detail},
         {"id": "weather", "label": "Weather", "level": weather_level, "detail": weather["message"]},
@@ -117,7 +128,7 @@ def get_system_status() -> dict[str, Any]:
         {"id": "photos", "label": "Photos", "level": photos_level, "detail": photos["message"]},
         {"id": "nest", "label": "Nest", "level": nest_level, "detail": nest["message"]},
         {"id": "speakers", "label": "Speakers", "level": spk_level, "detail": speakers["message"]},
-        {"id": "simplisafe", "label": "SimpliSafe", "level": "idle", "detail": "Phase 2"},
+        {"id": "simplisafe", "label": "SimpliSafe", "level": ss_level, "detail": ss["message"]},
         {"id": "lights", "label": "Lights", "level": "idle", "detail": "Phase 2"},
     ]
 

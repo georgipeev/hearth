@@ -13,6 +13,7 @@ import {
   renderNotes,
   renderPhotos,
   renderPreviewWidget,
+  renderSecurity,
   renderSystemStatus,
   renderThermostat,
   renderTodos,
@@ -33,6 +34,7 @@ const state = {
   photos: null,
   speakers: null,
   nest: null,
+  simplisafe: null,
   weather: null,
   daily: null,
   systemStatus: null,
@@ -56,6 +58,8 @@ const state = {
     draggingVolume: false,
     selectedNestId: null,
     nestPendingTemp: {},
+    ssFilter: "all",
+    ssAuthUrl: "",
     pendingAccent: "#f59e0b",
     pendingWeatherSelection: null,
   },
@@ -183,6 +187,40 @@ const widgetHandlers = {
     state.todos = res.todos;
     renderWidgetsOfType("todos");
     showToast("Cleared completed to-dos");
+  },
+
+  refreshSimpliSafe: async (force = false) => {
+    try {
+      state.simplisafe = await api.getSimpliSafe(force);
+      renderWidgetsOfType("security");
+      if (force) await widgetHandlers.refreshSystemStatus();
+    } catch (err) {
+      console.error("SimpliSafe fetch failed:", err);
+    }
+  },
+
+  startSimpliSafeAuth: async () => {
+    try {
+      const res = await api.startSimpliSafeAuth();
+      state.ui.ssAuthUrl = res.auth_url;
+      window.open(res.auth_url, "_blank", "noopener");
+      renderWidgetsOfType("security");
+      showToast("SimpliSafe login opened in a new tab");
+    } catch (err) {
+      showToast(`SimpliSafe error: ${err.message}`);
+    }
+  },
+
+  completeSimpliSafeAuth: async (codeOrUrl) => {
+    try {
+      state.simplisafe = await api.completeSimpliSafeAuth(codeOrUrl);
+      state.ui.ssAuthUrl = "";
+      renderWidgetsOfType("security");
+      await widgetHandlers.refreshSystemStatus();
+      showToast("SimpliSafe connected!");
+    } catch (err) {
+      showToast(`SimpliSafe error: ${err.message}`);
+    }
   },
 
   refreshNest: async (force = false) => {
@@ -363,6 +401,9 @@ function renderWidgetContent(item, bodyEl, actionsEl) {
     case "thermostat":
       renderThermostat(bodyEl, actionsEl, state, widgetHandlers);
       break;
+    case "security":
+      renderSecurity(bodyEl, actionsEl, state, widgetHandlers);
+      break;
     case "daily":
       renderDaily(bodyEl, actionsEl, state, widgetHandlers);
       break;
@@ -541,6 +582,8 @@ function openSettingsModal() {
     sw.classList.toggle("active", sw.dataset.color.toLowerCase() === state.ui.pendingAccent.toLowerCase());
   });
 
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) logoutBtn.hidden = !state.authEnabled;
   document.getElementById("settingsModal").hidden = false;
 }
 
@@ -702,6 +745,11 @@ function wireUI() {
     }
   });
 
+  document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+    await api.logout();
+    window.location.reload();
+  });
+
   // Save settings
   document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
     const patch = {
@@ -743,6 +791,7 @@ async function init() {
   state.profile = data.profile;
   state.profiles = data.profiles;
   state.settings = data.settings;
+  state.authEnabled = Boolean(data.auth_enabled);
   state.catalog = data.catalog;
   state.catalogMap = new Map(data.catalog.map((c) => [c.type, c]));
   state.notes = data.notes || [];
@@ -772,6 +821,7 @@ async function init() {
     widgetHandlers.refreshPhotos(false),
     widgetHandlers.refreshSpeakers(false),
     widgetHandlers.refreshNest(false),
+    widgetHandlers.refreshSimpliSafe(false),
     widgetHandlers.refreshDaily(false),
     widgetHandlers.refreshSystemStatus(),
   ]);
@@ -806,6 +856,7 @@ async function init() {
   setInterval(() => widgetHandlers.refreshSystemStatus(), 30000);
   setInterval(() => widgetHandlers.refreshSpeakers(false), 4000);
   setInterval(() => widgetHandlers.refreshNest(false), 60000);
+  setInterval(() => widgetHandlers.refreshSimpliSafe(false), 60000);
   setInterval(() => widgetHandlers.refreshCalendar(false), 5 * 60 * 1000);
   setInterval(() => widgetHandlers.refreshPhotos(false), 15 * 60 * 1000);
   setInterval(() => widgetHandlers.refreshWeather(false), 10 * 60 * 1000);

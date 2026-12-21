@@ -20,6 +20,10 @@ _cached_mtime: float | None = None
 _cached_config: dict[str, Any] = {}
 
 DEFAULT_CONFIG: dict[str, Any] = {
+    "auth": {
+        "password": "",
+        "bypass_localhost": False,
+    },
     "branding": {
         "title": "Stony Ln",
         "subtitle": "Hearth",

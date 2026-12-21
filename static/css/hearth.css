@@ -2293,6 +2293,164 @@ body.edit-mode .resize-handle {
   border-color: transparent;
 }
 
+/* Live SimpliSafe Security & Sensors */
+.ss-setup-box {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 6px 4px;
+}
+
+.ss-code-form {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.ss-code-form input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 6px 9px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.ss-wrap {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ss-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ss-state-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.ss-state-home { background: rgba(74, 222, 128, 0.18); border: 1px solid rgba(74, 222, 128, 0.4); color: #bbf7d0; }
+.ss-state-away { background: rgba(251, 191, 36, 0.20); border: 1px solid rgba(251, 191, 36, 0.42); color: #fef08a; }
+.ss-state-off { background: rgba(148, 163, 184, 0.16); border: 1px solid rgba(148, 163, 184, 0.3); color: #e2e8f0; }
+.ss-state-alarm { background: rgba(248, 113, 113, 0.32); border: 1px solid rgba(248, 113, 113, 0.75); color: #fee2e2; }
+
+.ss-summary-text {
+  font-size: 11.5px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.ss-filters {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ss-filter-btn {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ss-filter-btn.active {
+  background: var(--accent);
+  color: #111827;
+  border-color: transparent;
+}
+
+.ss-devices-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ss-device-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ss-device-row.sev-amber {
+  background: rgba(251, 191, 36, 0.10);
+  border-color: rgba(251, 191, 36, 0.30);
+}
+
+.ss-device-row.sev-red {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.ss-dev-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ss-dev-icon {
+  font-size: 13px;
+}
+
+.ss-dev-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ss-dev-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ss-bat-tag {
+  font-size: 11px;
+}
+
+.ss-dev-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.ss-dev-status.sev-green { color: #86efac; }
+.ss-dev-status.sev-amber { color: #fde047; }
+.ss-dev-status.sev-red { color: #fca5a5; }
+
 /* Phase 2 Preview Widgets */
 .preview-wrap {
   height: 100%;

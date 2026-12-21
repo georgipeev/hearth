@@ -46,6 +46,7 @@ export const api = {
   getUrlProfileParam,
 
   bootstrap: () => request("api/bootstrap"),
+  logout: () => request("api/auth/logout", { method: "POST" }),
 
   saveLayout: (layout) =>
     request("api/profile/layout", {
@@ -130,6 +131,16 @@ export const api = {
 
   getPhotos: (force = false) =>
     request(`api/photos${force ? "?force=1" : ""}`),
+
+  getSimpliSafe: (force = false) =>
+    request(`api/simplisafe${force ? "?force=1" : ""}`),
+  startSimpliSafeAuth: () =>
+    request("api/simplisafe/auth/start", { method: "POST" }),
+  completeSimpliSafeAuth: (code_or_url) =>
+    request("api/simplisafe/auth/complete", {
+      method: "POST",
+      body: JSON.stringify({ code_or_url }),
+    }),
 
   getNest: (force = false) =>
     request(`api/nest${force ? "?force=1" : ""}`),

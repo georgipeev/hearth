@@ -1558,6 +1558,154 @@ export function renderThermostat(bodyEl, actionsEl, state, handlers) {
   });
 }
 
+// --- 11. Live SimpliSafe Security & Sensors ---
+
+export function renderSecurity(bodyEl, actionsEl, state, handlers) {
+  setHeaderTools(actionsEl, [
+    { label: "↻", title: "Refresh SimpliSafe", onClick: () => handlers.refreshSimpliSafe(true) },
+  ]);
+
+  const data = state.simplisafe;
+  if (!data) {
+    bodyEl.innerHTML = `<div class="muted-small" style="padding-top:8px;">Checking SimpliSafe…</div>`;
+    return;
+  }
+
+  if (!data.authorized) {
+    const authUrl = state.ui.ssAuthUrl || "";
+    bodyEl.innerHTML = `
+      <div class="ss-setup-box">
+        <div class="nest-setup-icon">🛡️</div>
+        <strong>Connect SimpliSafe</strong>
+        ${data.error ? `<div class="muted-small" style="color:#fca5a5;">${esc(data.error)}</div>` : ""}
+        <p class="muted-small">
+          1. Click below to sign into SimpliSafe in a new tab.<br/>
+          2. After login, copy the <code>com.simplisafe.mobile://...code=...</code> link (or just the <code>code</code> value) and paste it here.
+        </p>
+        <div class="inline-row" style="justify-content:center;">
+          <button type="button" class="btn btn-accent btn-sm" id="ssStartAuthBtn">Open SimpliSafe Login</button>
+          ${authUrl ? `<a class="btn btn-ghost btn-sm" href="${esc(authUrl)}" target="_blank" rel="noopener">Re-open Tab</a>` : ""}
+        </div>
+        <form class="ss-code-form" id="ssCodeForm">
+          <input id="ssCodeInput" type="text" placeholder="Paste callback URL or code…" required />
+          <button type="submit" class="btn btn-surface btn-sm">Connect</button>
+        </form>
+      </div>
+    `;
+
+    bodyEl.querySelector("#ssStartAuthBtn")?.addEventListener("click", () => handlers.startSimpliSafeAuth());
+    bodyEl.querySelector("#ssCodeForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = bodyEl.querySelector("#ssCodeInput").value.trim();
+      if (!val) return;
+      await handlers.completeSimpliSafeAuth(val);
+    });
+    return;
+  }
+
+  const systems = data.systems || [];
+  if (systems.length === 0) {
+    bodyEl.innerHTML = `
+      <div class="ss-setup-box">
+        <div class="muted-small">${esc(data.error || "Connected, but no SimpliSafe systems found.")}</div>
+        <button type="button" class="btn btn-surface btn-sm" id="ssRetryBtn">Retry</button>
+      </div>
+    `;
+    bodyEl.querySelector("#ssRetryBtn")?.addEventListener("click", () => handlers.refreshSimpliSafe(true));
+    return;
+  }
+
+  const sys = systems[0];
+  const st = (sys.state || "OFF").toUpperCase();
+  let stateBadge = st.replace(/_/g, " ");
+  let stateCls = "ss-state-off";
+  if (sys.alarm_going_off) {
+    stateBadge = "🚨 ALARM!";
+    stateCls = "ss-state-alarm";
+  } else if (st === "HOME") {
+    stateBadge = "🛡️ Armed Home";
+    stateCls = "ss-state-home";
+  } else if (st === "AWAY") {
+    stateBadge = "🔒 Armed Away";
+    stateCls = "ss-state-away";
+  } else if (st === "OFF") {
+    stateBadge = "Disarmed (Off)";
+    stateCls = "ss-state-off";
+  }
+
+  const filter = state.ui.ssFilter || "all";
+  const allDevices = sys.devices || [];
+  const counts = sys.counts || {};
+
+  const filtered = allDevices.filter((d) => {
+    if (filter === "alerts") return d.severity !== "green";
+    if (filter === "doors") return d.category === "doors" || d.category === "locks";
+    if (filter === "cameras") return d.category === "cameras";
+    if (filter === "sensors") return d.category === "sensors" || d.category === "safety";
+    return true;
+  });
+
+  const filterPills = [
+    { id: "all", label: `All (${allDevices.length})` },
+    ...(counts.alerts > 0 ? [{ id: "alerts", label: `Alerts (${counts.alerts})` }] : []),
+    { id: "doors", label: "Doors & Locks" },
+    { id: "sensors", label: "Sensors" },
+    { id: "cameras", label: "Cameras" },
+  ];
+
+  const devHtml =
+    filtered.length === 0
+      ? `<div class="muted-small" style="padding:8px 2px;">All clear in this category.</div>`
+      : filtered
+          .map(
+            (d) => `
+          <div class="ss-device-row sev-${esc(d.severity)}">
+            <div class="ss-dev-left">
+              <span class="sys-dot dot-${esc(d.severity)}"></span>
+              <span class="ss-dev-icon">${esc(d.icon)}</span>
+              <span class="ss-dev-name" title="${esc(d.name)}">${esc(d.name)}</span>
+            </div>
+            <div class="ss-dev-right">
+              ${d.low_battery ? `<span class="ss-bat-tag" title="Low battery">🔋</span>` : ""}
+              <span class="ss-dev-status sev-${esc(d.severity)}">${esc(d.status)}</span>
+            </div>
+          </div>`
+          )
+          .join("");
+
+  const summaryBits = [];
+  if (sys.power_outage) summaryBits.push("⚡ On Backup Battery");
+  if (sys.offline) summaryBits.push("⚠️ Base Offline");
+  if (counts.open_doors > 0) summaryBits.push(`${counts.open_doors} Open`);
+  if (counts.low_battery > 0) summaryBits.push(`${counts.low_battery} Low Battery`);
+  if (summaryBits.length === 0) summaryBits.push(`All ${counts.total || 0} devices normal`);
+
+  bodyEl.innerHTML = `
+    <div class="ss-wrap">
+      <div class="ss-header-bar">
+        <span class="ss-state-pill ${stateCls}">${esc(stateBadge)}</span>
+        <span class="ss-summary-text">${esc(summaryBits.join(" • "))}</span>
+      </div>
+      <div class="ss-filters">
+        ${filterPills
+          .map(
+            (f) =>
+              `<button type="button" class="ss-filter-btn ${filter === f.id ? "active" : ""}" data-ss-filter="${f.id}">${esc(f.label)}</button>`
+          )
+          .join("")}
+      </div>
+      <div class="ss-devices-list">${devHtml}</div>
+    </div>
+  `;
+
+  bodyEl.querySelectorAll("[data-ss-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.ui.ssFilter = btn.dataset.ssFilter;
+      renderSecurity(bodyEl, actionsEl, state, handlers);
+    });
+  });
+}
+
 // --- Phase 2 Integration Previews ---
 
 export function renderPreviewWidget(type, bodyEl) {

@@ -7,3 +7,4 @@ icalendar>=6.0.0
 recurring-ical-events>=3.3.0
 tzdata>=2024.1
 pychromecast>=14.0.0
+simplisafe-python>=2026.0.0

@@ -2,6 +2,12 @@
 # Copy this file to `config.yaml` and fill in your local values.
 # `config.yaml` is gitignored so your secret URLs and credentials stay local.
 
+auth:
+  # Set a single family password to protect Hearth (leave empty "" to disable)
+  password: ""
+  # Optional: skip password when accessed directly from localhost (e.g. Pi kiosk)
+  bypass_localhost: false
+
 branding:
   title: "Stony Ln"
   subtitle: "Hearth"
