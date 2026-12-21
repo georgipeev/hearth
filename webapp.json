@@ -1,0 +1,11 @@
+{
+  "slug": "hearth",
+  "title": "Hearth",
+  "description": "Family touchscreen home appliance dashboard with customizable window layouts, weather & air quality, sticky notes, countdowns, and smart home integrations.",
+  "author": "Georgi",
+  "icon": "🔥",
+  "banner": "static/assets/card_banner.svg",
+  "accent": "#f59e0b",
+  "entry": "server.py",
+  "app_attr": "app"
+}

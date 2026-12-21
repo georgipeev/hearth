@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hearth — Stony Ln Family Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="static/assets/default-logo.svg" />
+  <link rel="stylesheet" href="static/css/hearth.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-glow glow-a"></div>
+    <div class="ambient-glow glow-b"></div>
+  </div>
+
+  <!-- Top Appliance Header -->
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="brand-logo-wrap" id="brandLogoWrap" title="Click to customize logo in Settings">
+        <img id="brandLogoImg" src="api/branding/logo" alt="Family Logo" />
+      </div>
+      <div class="brand-text">
+        <span class="brand-title" id="brandTitle">Stony Ln</span>
+        <span class="brand-subtitle" id="brandSubtitle">Hearth</span>
+      </div>
+    </div>
+
+    <div class="topbar-center" id="editBanner" hidden>
+      <span class="edit-pill">Layout Unlocked — Drag headers to move, drag corners to resize</span>
+      <button class="btn btn-accent" id="addWidgetBtn" type="button">+ Add App</button>
+      <button class="btn btn-ghost" id="resetLayoutBtn" type="button">Reset</button>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="profile-chip" id="profileBtn" type="button" title="Switch or manage display layout profiles">
+        <span class="profile-dot"></span>
+        <span id="profileNameLabel">Loading…</span>
+      </button>
+
+      <button class="btn btn-surface" id="editToggleBtn" type="button" aria-pressed="false">
+        <span class="btn-icon">⊞</span>
+        <span id="editToggleText">Edit Layout</span>
+      </button>
+
+      <button class="icon-btn" id="settingsBtn" type="button" title="Branding & Settings" aria-label="Settings">
+        ⚙
+      </button>
+
+      <button class="icon-btn" id="fullscreenBtn" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+        ⛶
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Grid Canvas -->
+  <main class="dashboard-stage">
+    <div id="gridCanvas" class="grid-canvas" aria-label="Hearth Dashboard Widgets"></div>
+  </main>
+
+  <!-- Slide-out Add App Drawer -->
+  <aside class="drawer-backdrop" id="drawerBackdrop" hidden>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawerTitle">Add Apps to This Display</h2>
+          <p class="muted-small">Choose widgets for <strong id="drawerProfileName">this display</strong>.</p>
+        </div>
+        <button class="icon-btn" id="closeDrawerBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="drawer-body" id="widgetCatalogList"></div>
+    </div>
+  </aside>
+
+  <!-- Profile Switcher & Manager Modal -->
+  <div class="modal-backdrop" id="profileModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+      <div class="modal-header">
+        <h2 id="profileModalTitle">Display Layout Profiles</h2>
+        <button class="icon-btn" data-close-modal="profileModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-small">
+          Each browser keeps its own profile via a long-lived cookie. For a Raspberry Pi kiosk, you can also pin a profile in the startup URL:
+          <code id="kioskUrlHint">?profile=kitchen-kiosk</code>
+        </p>
+
+        <div class="form-group">
+          <label for="renameProfileInput">Current Display Name</label>
+          <div class="inline-row">
+            <input type="text" id="renameProfileInput" maxlength="48" placeholder="e.g. Kitchen Wall" />
+            <button class="btn btn-accent" id="saveProfileNameBtn" type="button">Rename</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Saved Profiles</label>
+          <div id="profileList" class="profile-list"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="cloneProfileInput">Create New Profile (copies current layout)</label>
+          <div class="inline-row">
+            <input type="text" id="cloneProfileInput" maxlength="48" placeholder="e.g. Kitchen Kiosk or Phone" />
+            <button class="btn btn-surface" id="cloneProfileBtn" type="button">Create</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Custom Branding Modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Hearth Settings &amp; Branding</h2>
+        <button class="icon-btn" data-close-modal="settingsModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="settings-section">
+          <h3>Custom Family Logo &amp; Branding</h3>
+          <div class="logo-upload-row">
+            <div class="logo-preview-box">
+              <img id="settingsLogoPreview" src="api/branding/logo" alt="Current Logo Preview" />
+            </div>
+            <div class="logo-upload-controls">
+              <p class="muted-small">Upload your custom <strong>Stony Ln</strong> logo here (PNG, SVG, JPG, or WEBP), or set <code>branding.logo_path</code> in <code>config.yaml</code>.</p>
+              <div class="inline-row">
+                <label class="btn btn-accent file-btn">
+                  Upload Logo
+                  <input type="file" id="logoFileInput" accept=".png,.jpg,.jpeg,.webp,.svg,image/*" hidden />
+                </label>
+                <button class="btn btn-ghost" id="resetLogoBtn" type="button">Use Default</button>
+              </div>
+              <div id="logoUploadMsg" class="status-hint"></div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="form-group">
+              <label for="settingBrandTitle">Family / Home Title</label>
+              <input type="text" id="settingBrandTitle" maxlength="40" placeholder="Stony Ln" />
+            </div>
+            <div class="form-group">
+              <label for="settingBrandSubtitle">App Subtitle</label>
+              <input type="text" id="settingBrandSubtitle" maxlength="40" placeholder="Hearth" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Accent Theme</label>
+            <div class="accent-swatches" id="accentSwatches">
+              <button type="button" class="swatch" data-color="#f59e0b" style="--sw:#f59e0b" title="Hearth Amber"></button>
+              <button type="button" class="swatch" data-color="#38bdf8" style="--sw:#38bdf8" title="Sky Blue"></button>
+              <button type="button" class="swatch" data-color="#34d399" style="--sw:#34d399" title="Forest Sage"></button>
+              <button type="button" class="swatch" data-color="#fb7185" style="--sw:#fb7185" title="Warm Coral"></button>
+              <button type="button" class="swatch" data-color="#a78bfa" style="--sw:#a78bfa" title="Soft Violet"></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Weather &amp; Clock</h3>
+          <div class="form-group">
+            <label for="weatherCitySearch">Weather Location (Open-Meteo)</label>
+            <div class="inline-row">
+              <input type="text" id="weatherCitySearch" placeholder="Search city or zip (e.g. Lexington, MA)" />
+              <button class="btn btn-surface" id="weatherSearchBtn" type="button">Search</button>
+            </div>
+            <div class="muted-small" id="currentWeatherLocationLabel"></div>
+            <div id="weatherSearchResults" class="search-results"></div>
+          </div>
+
+          <div class="three-col">
+            <div class="form-group">
+              <label for="settingTempUnit">Temperature</label>
+              <select id="settingTempUnit">
+                <option value="F">Fahrenheit (°F)</option>
+                <option value="C">Celsius (°C)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="settingTimeFormat">Clock Format</label>
+              <select id="settingTimeFormat">
+                <option value="12h">12-hour</option>
+                <option value="24h">24-hour</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="settingShowSeconds">Show Seconds</label>
+              <select id="settingShowSeconds">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <span id="settingsSavedHint" class="status-hint"></span>
+        <button class="btn btn-accent" id="saveSettingsBtn" type="button">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="static/js/app.js"></script>
+</body>
+</html>

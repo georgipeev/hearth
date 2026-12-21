@@ -1,0 +1,89 @@
+# Hearth Local Configuration (Template)
+# Copy this file to `config.yaml` and fill in your local values.
+# `config.yaml` is gitignored so your secret URLs and credentials stay local.
+
+branding:
+  title: "Stony Ln"
+  subtitle: "Hearth"
+  # Path to a local logo image (PNG, SVG, JPG, WEBP).
+  # Can be relative to the hearth folder (e.g. "assets/stony-ln-logo.png") or an absolute path.
+  logo_path: ""
+  accent_color: "#f59e0b"
+
+clock:
+  time_format: "12h"      # "12h" or "24h"
+  show_seconds: false
+
+weather:
+  city: "Boston, MA"
+  lat: 42.3601
+  lon: -71.0589
+  temp_unit: "F"          # "F" or "C"
+
+calendars:
+  - name: "Family"
+    url: "https://calendar.google.com/calendar/ical/YOUR_CALENDAR_ID/private-YOUR_SECRET_TOKEN/basic.ics"
+    color: "#38bdf8"
+    enabled: true
+  # Add more .ics feeds below (e.g. personal, school, sports, Apple iCloud):
+  # - name: "School"
+  #   url: "https://..."
+  #   color: "#4ade80"
+  #   enabled: true
+
+countdowns:
+  # Automatically detect upcoming trips/vacations from configured calendars
+  auto_from_calendar: true
+  lookahead_days: 365
+  # Any event spanning between `min_days` and `max_days` days counts as a big trip/countdown
+  min_days: 3
+  max_days: 30
+  # Or any event whose title contains one of these keywords (case-insensitive)
+  keywords:
+    - "trip"
+    - "vacation"
+    - "flight"
+    - "cruise"
+    - "resort"
+    - "getaway"
+    - "dominican"
+    - "vegas"
+    - "disney"
+    - "europe"
+    - "ski"
+    - "beach"
+  # Events matching these words are excluded from auto-countdowns
+  exclude_keywords:
+    - "trash"
+    - "recycling"
+    - "out of office"
+    - "hold"
+
+# Upcoming Phase 2 integrations (filled in as we wire each one)
+integrations:
+  photos:
+    enabled: false
+    # Paste an iCloud Shared Album link (supports both photos.icloud.com/shared/album/... and icloud.com/sharedalbum/#...)
+    icloud_shared_album_url: ""
+    refresh_minutes: 15
+    slide_seconds: 15
+    shuffle: false
+  nest:
+    enabled: false
+    project_id: ""          # From Google Device Access Console (console.nest.google.com/device-access)
+    client_id: ""           # From Google Cloud OAuth 2.0 Web Client
+    client_secret: ""       # From Google Cloud OAuth 2.0 Web Client
+    refresh_token: ""       # Auto-saved to data/nest_tokens.json after clicking Connect Nest
+    redirect_uri: "http://localhost:8000/api/nest/oauth/callback"
+  google_home:
+    enabled: true
+    # Leave empty to auto-discover all Google Home / Cast audio speakers on your LAN,
+    # or list specific friendly names (e.g. ["Kitchen speaker"])
+    speakers: []
+    include_video_devices: false
+  simplisafe:
+    enabled: false
+    refresh_token: ""
+  lights:
+    enabled: false
+    provider: ""
