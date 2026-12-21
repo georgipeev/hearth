@@ -1801,18 +1801,4 @@ export function renderPreviewWidget(type, bodyEl) {
     `;
     return;
   }
-
-  if (type === "lights") {
-    bodyEl.innerHTML = `
-      <div class="preview-wrap">
-        <div class="lights-grid">
-          <div class="light-tile on"><span>Kitchen</span><span class="preview-sub">On • 80%</span></div>
-          <div class="light-tile"><span>Living Room</span><span class="preview-sub">Off</span></div>
-          <div class="light-tile"><span>Porch</span><span class="preview-sub">Off</span></div>
-          <div class="light-tile on"><span>Dining</span><span class="preview-sub">On • 60%</span></div>
-        </div>
-        <div class="preview-foot">Ready to connect smart light controls in Phase 2.</div>
-      </div>
-    `;
-  }
 }

@@ -149,18 +149,6 @@ WIDGET_CATALOG: list[dict[str, Any]] = [
         "min_w": 2,
         "min_h": 2,
     },
-    {
-        "type": "lights",
-        "title": "Smart Lights",
-        "icon": "💡",
-        "category": "smart-home",
-        "phase": 2,
-        "description": "Quick status and room toggles for connected smart lights (Phase 2).",
-        "default_w": 3,
-        "default_h": 2,
-        "min_w": 2,
-        "min_h": 1,
-    },
 ]
 
 WIDGET_BY_TYPE: dict[str, dict[str, Any]] = {w["type"]: w for w in WIDGET_CATALOG}

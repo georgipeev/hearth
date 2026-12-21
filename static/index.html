@@ -7,6 +7,7 @@
   <title>Hearth — Stony Ln Family Dashboard</title>
   <link rel="icon" type="image/svg+xml" href="static/assets/default-logo.svg" />
   <link rel="stylesheet" href="static/css/hearth.css" />
+  <link rel="stylesheet" href="static/css/keyboard.css" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
@@ -192,6 +193,20 @@
                 <option value="false">No</option>
                 <option value="true">Yes</option>
               </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>This Device (Kiosk Touchscreen)</h3>
+          <div class="form-group">
+            <label for="settingOskToggle">On-Screen Popup Keyboard (this browser only)</label>
+            <select id="settingOskToggle">
+              <option value="off">Off — use physical / phone keyboard</option>
+              <option value="on">On — show popup touch keyboard on text tap</option>
+            </select>
+            <div class="muted-small" id="oskStatusHint">
+              Stored locally in this browser only. On a Raspberry Pi kiosk, you can also force it on in the launch URL with <code>?osk=1</code>.
             </div>
           </div>
         </section>

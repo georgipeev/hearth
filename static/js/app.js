@@ -4,6 +4,7 @@
 
 import { api } from "./api.js";
 import { HearthGrid } from "./grid.js";
+import { initTouchKeyboard, isOskEnabled, setOskPreference } from "./keyboard.js";
 import {
   renderCalendar,
   renderClock,
@@ -582,6 +583,11 @@ function openSettingsModal() {
     sw.classList.toggle("active", sw.dataset.color.toLowerCase() === state.ui.pendingAccent.toLowerCase());
   });
 
+  const oskSelect = document.getElementById("settingOskToggle");
+  if (oskSelect) {
+    oskSelect.value = isOskEnabled() ? "on" : "off";
+  }
+
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) logoutBtn.hidden = !state.authEnabled;
   document.getElementById("settingsModal").hidden = false;
@@ -745,6 +751,12 @@ function wireUI() {
     }
   });
 
+  document.getElementById("settingOskToggle")?.addEventListener("change", (e) => {
+    const on = e.target.value === "on";
+    setOskPreference(on);
+    showToast(on ? "Popup keyboard enabled for this browser" : "Popup keyboard disabled for this browser");
+  });
+
   document.getElementById("logoutBtn")?.addEventListener("click", async () => {
     await api.logout();
     window.location.reload();
@@ -785,6 +797,7 @@ function wireUI() {
 }
 
 async function init() {
+  initTouchKeyboard();
   wireUI();
 
   const data = await api.bootstrap();

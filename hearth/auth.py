@@ -134,6 +134,7 @@ def render_login_page(brand_title: str, brand_subtitle: str, accent_color: str) 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Unlock {sub_esc} — {title_esc}</title>
   <link rel="icon" type="image/svg+xml" href="static/assets/default-logo.svg" />
+  <link rel="stylesheet" href="static/css/keyboard.css" />
   <style>
     :root {{
       --bg-0: #0c1017;
@@ -222,7 +223,7 @@ def render_login_page(brand_title: str, brand_subtitle: str, accent_color: str) 
       border-color: var(--accent);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
     }}
-    button {{
+    form button {{
       width: 100%;
       padding: 13px;
       border-radius: 12px;
@@ -233,8 +234,8 @@ def render_login_page(brand_title: str, brand_subtitle: str, accent_color: str) 
       font-weight: 800;
       cursor: pointer;
     }}
-    button:hover {{ filter: brightness(1.07); }}
-    button:disabled {{ opacity: 0.6; cursor: wait; }}
+    form button:hover {{ filter: brightness(1.07); }}
+    form button:disabled {{ opacity: 0.6; cursor: wait; }}
     .err {{
       min-height: 18px;
       font-size: 13px;
@@ -289,5 +290,6 @@ def render_login_page(brand_title: str, brand_subtitle: str, accent_color: str) 
       }}
     }});
   </script>
+  <script type="module" src="static/js/keyboard.js"></script>
 </body>
 </html>"""

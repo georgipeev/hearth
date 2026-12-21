@@ -90,6 +90,3 @@ integrations:
   simplisafe:
     enabled: false
     refresh_token: ""
-  lights:
-    enabled: false
-    provider: ""

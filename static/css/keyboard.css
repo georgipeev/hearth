@@ -1,0 +1,129 @@
+/* Hearth On-Screen Touch Keyboard (Kiosk Mode) */
+
+body.osk-open {
+  padding-bottom: 265px;
+}
+
+.osk-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 200;
+  background: rgba(13, 18, 28, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.65);
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  touch-action: manipulation;
+  animation: oskSlideUp 0.16s ease-out;
+}
+
+.osk-dock[hidden] {
+  display: none !important;
+}
+
+@keyframes oskSlideUp {
+  from { transform: translateY(28px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.osk-rows {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.osk-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.osk-key {
+  flex: 1;
+  max-width: 82px;
+  min-width: 0;
+  height: 50px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(34, 43, 60, 0.92);
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: background 0.08s ease, transform 0.06s ease;
+}
+
+.osk-key:hover {
+  background: rgba(48, 60, 82, 0.96);
+}
+
+.osk-key:active {
+  transform: scale(0.95);
+  background: var(--accent, #f59e0b);
+  color: #111827;
+}
+
+.osk-key-wide {
+  flex: 1.55;
+  max-width: 126px;
+  font-size: 15px;
+}
+
+.osk-key-fn {
+  background: rgba(255, 255, 255, 0.09);
+  color: #cbd5e1;
+}
+
+.osk-key-fn.is-active {
+  background: var(--accent, #f59e0b);
+  color: #111827;
+  border-color: transparent;
+}
+
+.osk-key-lang {
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.osk-dock[data-lang="bg"] .osk-key-lang {
+  border-color: color-mix(in srgb, var(--accent, #f59e0b) 55%, transparent);
+  color: #fde68a;
+}
+
+.osk-key-space {
+  flex: 4.5;
+  max-width: 390px;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+
+.osk-key-enter {
+  background: var(--accent, #f59e0b);
+  color: #111827;
+  border-color: transparent;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .osk-key {
+    height: 44px;
+    font-size: 16px;
+    border-radius: 8px;
+  }
+  .osk-row {
+    gap: 4px;
+  }
+}

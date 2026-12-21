@@ -129,7 +129,6 @@ def get_system_status() -> dict[str, Any]:
         {"id": "nest", "label": "Nest", "level": nest_level, "detail": nest["message"]},
         {"id": "speakers", "label": "Speakers", "level": spk_level, "detail": speakers["message"]},
         {"id": "simplisafe", "label": "SimpliSafe", "level": ss_level, "detail": ss["message"]},
-        {"id": "lights", "label": "Lights", "level": "idle", "detail": "Phase 2"},
     ]
 
     overall = "green"
