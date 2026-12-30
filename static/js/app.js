@@ -100,6 +100,130 @@ function updateProfileBadge() {
   if (!state.profile) return;
   document.getElementById("profileNameLabel").textContent = state.profile.name;
   document.getElementById("drawerProfileName").textContent = state.profile.name;
+
+  const total = state.profiles.length;
+  const multi = total > 1;
+  const prevBtn = document.getElementById("prevProfileBtn");
+  const nextBtn = document.getElementById("nextProfileBtn");
+  const dotsEl = document.getElementById("profileDots");
+  if (prevBtn) prevBtn.hidden = !multi;
+  if (nextBtn) nextBtn.hidden = !multi;
+  if (dotsEl) {
+    if (!multi || total > 8) {
+      dotsEl.hidden = true;
+      dotsEl.innerHTML = "";
+    } else {
+      dotsEl.hidden = false;
+      dotsEl.innerHTML = state.profiles
+        .map((p) => `<span class="profile-pager-dot${p.id === state.profile.id ? " active" : ""}"></span>`)
+        .join("");
+    }
+  }
+}
+
+function syncUrlProfileParam(profileId) {
+  if (!api.getUrlProfileParam() || !profileId) return;
+  const params = new URLSearchParams(window.location.search);
+  params.set("profile", profileId);
+  const qs = params.toString();
+  window.history.replaceState({}, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+}
+
+let isProfileSwitching = false;
+
+function resetCanvasTransform(canvas) {
+  canvas.style.transition = "";
+  canvas.style.transform = "";
+  canvas.style.opacity = "";
+}
+
+function applySwitchedProfile(res) {
+  state.profile = res.profile;
+  state.profiles = res.profiles;
+  syncUrlProfileParam(state.profile.id);
+  grid.setLayout(state.profile.layout);
+  updateProfileBadge();
+  const profileModal = document.getElementById("profileModal");
+  if (profileModal && !profileModal.hidden) {
+    renderProfileList();
+  }
+  const renameInput = document.getElementById("renameProfileInput");
+  if (renameInput) renameInput.value = state.profile.name;
+  const hint = document.getElementById("kioskUrlHint");
+  if (hint) hint.textContent = `?profile=${state.profile.id}`;
+}
+
+async function switchToProfile(profileId, { direction = 0, fromSwipe = false } = {}) {
+  if (!profileId || isProfileSwitching) return;
+  if (state.profile && profileId === state.profile.id) {
+    if (fromSwipe) {
+      const canvas = document.getElementById("gridCanvas");
+      canvas.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+      canvas.style.transform = "translateX(0px)";
+      canvas.style.opacity = "1";
+      setTimeout(() => resetCanvasTransform(canvas), 210);
+    }
+    return;
+  }
+
+  isProfileSwitching = true;
+  const canvas = document.getElementById("gridCanvas");
+  const slideOutPx = direction === 0 ? 0 : -direction * 54;
+  const slideInPx = direction === 0 ? 0 : direction * 54;
+
+  try {
+    if (direction !== 0 && canvas) {
+      canvas.style.transition = fromSwipe
+        ? "transform 0.14s ease-in, opacity 0.14s ease-in"
+        : "transform 0.15s ease-in, opacity 0.15s ease-in";
+      canvas.style.transform = `translateX(${slideOutPx}px)`;
+      canvas.style.opacity = "0";
+      await new Promise((r) => setTimeout(r, 140));
+    }
+
+    const res = await api.switchProfile(profileId);
+    applySwitchedProfile(res);
+
+    if (direction !== 0 && canvas) {
+      canvas.style.transition = "none";
+      canvas.style.transform = `translateX(${slideInPx}px)`;
+      canvas.style.opacity = "0";
+      void canvas.offsetWidth;
+      canvas.style.transition = "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease";
+      canvas.style.transform = "translateX(0px)";
+      canvas.style.opacity = "1";
+      setTimeout(() => resetCanvasTransform(canvas), 230);
+    }
+
+    const idx = state.profiles.findIndex((p) => p.id === state.profile.id);
+    const pos = idx >= 0 && state.profiles.length > 1 ? ` (${idx + 1}/${state.profiles.length})` : "";
+    showToast(`${state.profile.name}${pos}`);
+  } catch (err) {
+    if (canvas) resetCanvasTransform(canvas);
+    showToast(`Switch failed: ${err.message}`);
+  } finally {
+    isProfileSwitching = false;
+  }
+}
+
+async function stepProfile(delta, opts = {}) {
+  const list = state.profiles || [];
+  if (list.length <= 1 || !state.profile) {
+    if (opts.fromSwipe) {
+      const canvas = document.getElementById("gridCanvas");
+      if (canvas) {
+        canvas.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+        canvas.style.transform = "translateX(0px)";
+        canvas.style.opacity = "1";
+        setTimeout(() => resetCanvasTransform(canvas), 210);
+      }
+    }
+    return;
+  }
+  const curIdx = Math.max(0, list.findIndex((p) => p.id === state.profile.id));
+  const nextIdx = (curIdx + delta + list.length) % list.length;
+  const dir = delta >= 0 ? 1 : -1;
+  await switchToProfile(list[nextIdx].id, { direction: dir, ...opts });
 }
 
 function renderWidgetsOfType(type) {
@@ -529,29 +653,12 @@ function renderProfileList() {
       </div>
     `;
     row.querySelector("[data-switch]")?.addEventListener("click", async () => {
-      const res = await api.switchProfile(p.id);
-      state.profile = res.profile;
-      state.profiles = res.profiles;
-      // Clear URL override if user explicitly switched profiles
-      if (api.getUrlProfileParam()) {
-        const cleanUrl = window.location.pathname;
-        window.history.replaceState({}, "", cleanUrl);
-      }
-      grid.setLayout(state.profile.layout);
-      updateProfileBadge();
-      renderProfileList();
-      document.getElementById("renameProfileInput").value = state.profile.name;
-      document.getElementById("kioskUrlHint").textContent = `?profile=${state.profile.id}`;
-      showToast(`Switched to ${state.profile.name}`);
+      await switchToProfile(p.id);
     });
 
     row.querySelector("[data-del]")?.addEventListener("click", async () => {
       const res = await api.deleteProfile(p.id);
-      state.profile = res.profile;
-      state.profiles = res.profiles;
-      grid.setLayout(state.profile.layout);
-      updateProfileBadge();
-      renderProfileList();
+      applySwitchedProfile(res);
       showToast("Profile deleted");
     });
 
@@ -622,6 +729,8 @@ function wireUI() {
 
   // Topbar actions
   document.getElementById("profileBtn").addEventListener("click", openProfileModal);
+  document.getElementById("prevProfileBtn")?.addEventListener("click", () => stepProfile(-1));
+  document.getElementById("nextProfileBtn")?.addEventListener("click", () => stepProfile(1));
   document.getElementById("settingsBtn").addEventListener("click", openSettingsModal);
   document.getElementById("brandLogoWrap").addEventListener("click", openSettingsModal);
 
@@ -663,16 +772,26 @@ function wireUI() {
     if (!name) return;
     const slugHint = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const res = await api.cloneProfile(name, slugHint || null);
-    state.profile = res.profile;
-    state.profiles = res.profiles;
-    grid.setLayout(state.profile.layout);
-    updateProfileBadge();
-    renderProfileList();
+    applySwitchedProfile(res);
     document.getElementById("cloneProfileInput").value = "";
-    document.getElementById("renameProfileInput").value = state.profile.name;
-    document.getElementById("kioskUrlHint").textContent = `?profile=${state.profile.id}`;
     showToast(`Created profile "${state.profile.name}"`);
   });
+
+  // Keyboard shortcut: Alt+ArrowLeft / Alt+ArrowRight to flip layouts
+  window.addEventListener("keydown", (e) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (state.profiles.length <= 1 || state.ui.editMode) return;
+    const modalOpen = Array.from(document.querySelectorAll(".modal-backdrop")).some((m) => !m.hidden);
+    const drawerOpen = !document.getElementById("drawerBackdrop").hidden;
+    if (modalOpen || drawerOpen) return;
+    const tag = (document.activeElement?.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    e.preventDefault();
+    stepProfile(e.key === "ArrowRight" ? 1 : -1);
+  });
+
+  attachTwoFingerLayoutSwipe();
 
   // Accent swatches
   document.querySelectorAll("#accentSwatches .swatch").forEach((sw) => {
@@ -794,6 +913,126 @@ function wireUI() {
     document.getElementById("settingsModal").hidden = true;
     showToast("Settings saved");
   });
+}
+
+function attachTwoFingerLayoutSwipe() {
+  const stage = document.querySelector(".dashboard-stage");
+  const canvas = document.getElementById("gridCanvas");
+  if (!stage || !canvas) return;
+
+  let mode = "idle"; // "idle" | "pending" | "swiping"
+  let startX = 0;
+  let startY = 0;
+  let lastDx = 0;
+  let startTime = 0;
+
+  function midPoint(touches) {
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2,
+    };
+  }
+
+  function isGestureBlocked(target) {
+    if (state.ui.editMode || state.profiles.length <= 1 || isProfileSwitching) return true;
+    const modalOpen = Array.from(document.querySelectorAll(".modal-backdrop")).some((m) => !m.hidden);
+    const drawerOpen = !document.getElementById("drawerBackdrop").hidden;
+    if (modalOpen || drawerOpen) return true;
+    const tag = (target?.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  function snapBack() {
+    canvas.style.transition = "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease";
+    canvas.style.transform = "translateX(0px)";
+    canvas.style.opacity = "1";
+    setTimeout(() => {
+      if (mode === "idle" && !isProfileSwitching) {
+        resetCanvasTransform(canvas);
+      }
+    }, 210);
+  }
+
+  stage.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length === 2) {
+        if (isGestureBlocked(e.target)) {
+          mode = "idle";
+          return;
+        }
+        const mid = midPoint(e.touches);
+        startX = mid.x;
+        startY = mid.y;
+        lastDx = 0;
+        startTime = performance.now();
+        mode = "pending";
+      } else if (e.touches.length > 2) {
+        if (mode === "swiping") snapBack();
+        mode = "idle";
+      }
+    },
+    { passive: true },
+  );
+
+  stage.addEventListener(
+    "touchmove",
+    (e) => {
+      if (mode === "idle") return;
+      if (e.touches.length !== 2) {
+        if (mode === "swiping") e.preventDefault();
+        return;
+      }
+
+      const mid = midPoint(e.touches);
+      const dx = mid.x - startX;
+      const dy = mid.y - startY;
+
+      if (mode === "pending") {
+        if (Math.hypot(dx, dy) < 16) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+          mode = "swiping";
+        } else {
+          mode = "idle";
+          return;
+        }
+      }
+
+      if (mode === "swiping") {
+        e.preventDefault();
+        lastDx = dx;
+        const damped = Math.max(-110, Math.min(110, dx * 0.45));
+        const fade = Math.max(0.55, 1 - Math.abs(damped) / 260);
+        canvas.style.transition = "none";
+        canvas.style.transform = `translateX(${damped}px)`;
+        canvas.style.opacity = String(fade);
+      }
+    },
+    { passive: false },
+  );
+
+  function finishTouch(e) {
+    if (mode === "idle") return;
+    if (e.touches.length >= 2) return;
+
+    const wasSwiping = mode === "swiping";
+    const dx = lastDx;
+    const elapsed = performance.now() - startTime;
+    mode = "idle";
+    lastDx = 0;
+
+    if (!wasSwiping) return;
+
+    const shouldSwitch = Math.abs(dx) >= 75 || (Math.abs(dx) >= 36 && elapsed < 360);
+    if (shouldSwitch) {
+      stepProfile(dx < 0 ? 1 : -1, { fromSwipe: true });
+    } else {
+      snapBack();
+    }
+  }
+
+  stage.addEventListener("touchend", finishTouch, { passive: true });
+  stage.addEventListener("touchcancel", finishTouch, { passive: true });
 }
 
 async function init() {

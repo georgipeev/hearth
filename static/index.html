@@ -34,10 +34,15 @@
     </div>
 
     <div class="topbar-actions">
-      <button class="profile-chip" id="profileBtn" type="button" title="Switch or manage display layout profiles">
-        <span class="profile-dot"></span>
-        <span id="profileNameLabel">Loading…</span>
-      </button>
+      <div class="profile-pager" id="profilePager">
+        <button class="pager-arrow" id="prevProfileBtn" type="button" title="Previous layout (Alt+←)" aria-label="Previous layout" hidden>‹</button>
+        <button class="profile-chip" id="profileBtn" type="button" title="Switch or manage display layout profiles">
+          <span class="profile-dot"></span>
+          <span id="profileNameLabel">Loading…</span>
+          <span class="profile-dots" id="profileDots" aria-hidden="true" hidden></span>
+        </button>
+        <button class="pager-arrow" id="nextProfileBtn" type="button" title="Next layout (Alt+→)" aria-label="Next layout" hidden>›</button>
+      </div>
 
       <button class="btn btn-surface" id="editToggleBtn" type="button" aria-pressed="false">
         <span class="btn-icon">⊞</span>
@@ -82,7 +87,7 @@
       </div>
       <div class="modal-body">
         <p class="muted-small">
-          Each browser keeps its own profile via a long-lived cookie. For a Raspberry Pi kiosk, you can also pin a profile in the startup URL:
+          Each browser keeps its own profile via a long-lived cookie. With multiple saved profiles, use a <strong>two-finger swipe left/right</strong> on touchscreens (or <code>‹</code> / <code>›</code> and <code>Alt+←</code> / <code>Alt+→</code>) to switch layouts. For a kiosk, you can also pin a starting profile in the URL:
           <code id="kioskUrlHint">?profile=kitchen-kiosk</code>
         </p>
 

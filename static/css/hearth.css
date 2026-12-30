@@ -33,6 +33,7 @@ html, body {
   color: var(--text);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
+  overscroll-behavior-x: contain;
   user-select: none;
 }
 
@@ -235,16 +236,76 @@ input, textarea, select {
   font-weight: 700;
 }
 
+.profile-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pager-arrow {
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-dim);
+  width: 32px;
+  height: 38px;
+  border-radius: 999px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.pager-arrow:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.pager-arrow:active {
+  transform: scale(0.95);
+}
+
+.pager-arrow[hidden] {
+  display: none;
+}
+
 .profile-chip {
   border-radius: 999px;
   padding: 0 13px;
-  max-width: 190px;
+  max-width: 230px;
 }
 
-.profile-chip span:last-child {
+.profile-chip #profileNameLabel {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.profile-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+.profile-dots[hidden] {
+  display: none;
+}
+
+.profile-pager-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  transition: width 0.18s ease, background 0.18s ease;
+}
+
+.profile-pager-dot.active {
+  width: 13px;
+  background: var(--accent);
 }
 
 .profile-dot {
@@ -2886,6 +2947,13 @@ body.edit-mode .resize-handle {
     display: none;
   }
   #editToggleText {
+    display: none;
+  }
+  .pager-arrow {
+    width: 28px;
+    height: 34px;
+  }
+  .profile-dots {
     display: none;
   }
   .two-col, .three-col {
