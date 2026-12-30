@@ -34,8 +34,8 @@ Copy `config.example.yaml` to `config.yaml` in the project root (`config.yaml` i
 ### Standalone
 ```bash
 cd hearth
-pip install -r requirements.txt
-python server.py
+uv sync
+uv run python server.py
 ```
 Then open `http://localhost:8000/`.
 
