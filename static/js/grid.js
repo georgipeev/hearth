@@ -4,8 +4,10 @@
  */
 
 const COLS = 12;
+const ROWS = 12;
 const GAP = 12;
-const ROW_H = 92;
+const MIN_ROW_H = 54;
+const MOBILE_ROW_H = 72;
 
 function overlaps(a, b) {
   return (
@@ -58,7 +60,19 @@ export class HearthGrid {
   getMetrics() {
     const width = Math.max(300, this.canvas.clientWidth);
     const colW = (width - GAP * (COLS - 1)) / COLS;
-    return { width, colW, rowH: ROW_H, gap: GAP };
+
+    const topbar = document.querySelector(".topbar");
+    const stage = this.canvas.closest(".dashboard-stage");
+    const topbarH = topbar ? topbar.getBoundingClientRect().height : 62;
+    let padY = 28;
+    if (stage) {
+      const cs = window.getComputedStyle(stage);
+      padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    }
+
+    const availH = Math.max(480, Math.floor(window.innerHeight - topbarH - padY));
+    const rowH = Math.max(MIN_ROW_H, (availH - GAP * (ROWS - 1)) / ROWS);
+    return { width, colW, rowH, gap: GAP, availH };
   }
 
   gridToPx(item) {
@@ -227,7 +241,8 @@ export class HearthGrid {
       for (const item of sorted) {
         const el = this.elements.get(item.id);
         if (!el) continue;
-        const hPx = Math.max(170, item.h * ROW_H + (item.h - 1) * GAP);
+        const clampedH = Math.min(item.h, 6);
+        const hPx = Math.max(170, clampedH * MOBILE_ROW_H + (clampedH - 1) * GAP);
         el.style.left = "0px";
         el.style.top = `${cursorY}px`;
         el.style.width = `${width}px`;
@@ -238,7 +253,11 @@ export class HearthGrid {
       return;
     }
 
-    let maxBottom = 620;
+    const { colW, rowH, gap, availH } = this.getMetrics();
+    this.canvas.style.setProperty("--grid-col-stride", `${colW + gap}px`);
+    this.canvas.style.setProperty("--grid-row-stride", `${rowH + gap}px`);
+
+    let maxRowBottom = ROWS;
     for (const item of this.layout) {
       const el = this.elements.get(item.id);
       if (!el) continue;
@@ -247,9 +266,13 @@ export class HearthGrid {
       el.style.top = `${rect.top}px`;
       el.style.width = `${rect.width}px`;
       el.style.height = `${rect.height}px`;
-      maxBottom = Math.max(maxBottom, rect.top + rect.height + 24);
+      maxRowBottom = Math.max(maxRowBottom, item.y + item.h);
     }
-    this.canvas.style.height = `${maxBottom}px`;
+
+    const canvasH = maxRowBottom <= ROWS
+      ? availH
+      : Math.ceil(maxRowBottom * rowH + (maxRowBottom - 1) * gap);
+    this.canvas.style.height = `${canvasH}px`;
   }
 
   _showGhost(item) {
@@ -363,7 +386,7 @@ export class HearthGrid {
         );
         const snapH = Math.max(
           meta.min_h || 2,
-          Math.min(10, Math.round((rawH + gap) / (rowH + gap)))
+          Math.min(ROWS, Math.round((rawH + gap) / (rowH + gap)))
         );
 
         if (snapW !== item.w || snapH !== item.h) {

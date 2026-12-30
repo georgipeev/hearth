@@ -154,11 +154,11 @@ WIDGET_CATALOG: list[dict[str, Any]] = [
 WIDGET_BY_TYPE: dict[str, dict[str, Any]] = {w["type"]: w for w in WIDGET_CATALOG}
 
 DEFAULT_LAYOUT: list[dict[str, Any]] = [
-    {"id": "w-clock", "type": "clock", "x": 0, "y": 0, "w": 3, "h": 2},
-    {"id": "w-weather", "type": "weather", "x": 3, "y": 0, "w": 5, "h": 3},
-    {"id": "w-notes", "type": "notes", "x": 8, "y": 0, "w": 4, "h": 3},
-    {"id": "w-countdown", "type": "countdown", "x": 0, "y": 2, "w": 3, "h": 2},
-    {"id": "w-system", "type": "system", "x": 0, "y": 4, "w": 3, "h": 2},
-    {"id": "w-daily", "type": "daily", "x": 3, "y": 3, "w": 5, "h": 3},
-    {"id": "w-calendar", "type": "calendar", "x": 8, "y": 3, "w": 4, "h": 3},
+    {"id": "w-clock", "type": "clock", "x": 0, "y": 0, "w": 3, "h": 3},
+    {"id": "w-weather", "type": "weather", "x": 3, "y": 0, "w": 5, "h": 6},
+    {"id": "w-notes", "type": "notes", "x": 8, "y": 0, "w": 4, "h": 6},
+    {"id": "w-countdown", "type": "countdown", "x": 0, "y": 3, "w": 3, "h": 4},
+    {"id": "w-system", "type": "system", "x": 0, "y": 7, "w": 3, "h": 5},
+    {"id": "w-daily", "type": "daily", "x": 3, "y": 6, "w": 5, "h": 6},
+    {"id": "w-calendar", "type": "calendar", "x": 8, "y": 6, "w": 4, "h": 6},
 ]

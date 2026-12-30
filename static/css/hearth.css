@@ -321,14 +321,14 @@ input, textarea, select {
 .dashboard-stage {
   position: relative;
   z-index: 1;
-  padding: 14px 16px 24px;
+  padding: 14px 16px;
   min-height: calc(100vh - var(--topbar-h));
 }
 
 .grid-canvas {
   position: relative;
   width: 100%;
-  min-height: calc(100vh - var(--topbar-h) - 38px);
+  min-height: calc(100vh - var(--topbar-h) - 28px);
   border-radius: 20px;
   transition: background 0.2s ease, outline-color 0.2s ease;
 }
@@ -337,7 +337,7 @@ body.edit-mode .grid-canvas {
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: calc(100% / 12) 102px;
+  background-size: var(--grid-col-stride, calc(100% / 12)) var(--grid-row-stride, 84px);
   outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent);
   outline-offset: 4px;
 }
