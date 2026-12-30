@@ -777,10 +777,17 @@ function wireUI() {
     showToast(`Created profile "${state.profile.name}"`);
   });
 
-  // Keyboard shortcut: Alt+ArrowLeft / Alt+ArrowRight to flip layouts
+  // Keyboard shortcuts: [ / ] or Shift+ArrowLeft / Shift+ArrowRight to flip layouts
   window.addEventListener("keydown", (e) => {
-    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    let delta = 0;
+    if (!e.shiftKey && (e.key === "[" || e.key === "]")) {
+      delta = e.key === "]" ? 1 : -1;
+    } else if (e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      delta = e.key === "ArrowRight" ? 1 : -1;
+    } else {
+      return;
+    }
     if (state.profiles.length <= 1 || state.ui.editMode) return;
     const modalOpen = Array.from(document.querySelectorAll(".modal-backdrop")).some((m) => !m.hidden);
     const drawerOpen = !document.getElementById("drawerBackdrop").hidden;
@@ -788,7 +795,7 @@ function wireUI() {
     const tag = (document.activeElement?.tagName || "").toUpperCase();
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     e.preventDefault();
-    stepProfile(e.key === "ArrowRight" ? 1 : -1);
+    stepProfile(delta);
   });
 
   attachTwoFingerLayoutSwipe();
